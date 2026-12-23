@@ -1,0 +1,16 @@
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local build outputs and toolchain
+/FileSync.exe
+/vendor/*.exe
+/vendor/*.dll
+/vendor/*.pdb
+/tools/roslyn/
+
+# Local experiments and recovery records
+/research/
+/work/
+/recovery-manifest.json

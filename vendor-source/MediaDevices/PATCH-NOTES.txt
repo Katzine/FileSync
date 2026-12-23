@@ -1,0 +1,71 @@
+MediaDevices 1.10.0 local compatibility fix
+Upstream: https://github.com/Bassman2/MediaDevices/tree/1.10
+Commit: c58c7ef712658eb61d26e2e806f64a628a1afd25
+License: MIT (see vendor/MediaDevicesLicense.txt)
+
+MediaDevice.Connect: WPD.CLIENT_EVENT_COOKIE must be a string. Replace
+SetGuidValue(ref WPD.CLIENT_EVENT_COOKIE, ref WPD.CLSID_PORTABLE_DEVICES)
+with SetStringValue(ref WPD.CLIENT_EVENT_COOKIE,
+"{35786D3C-B075-49B9-88DD-029876E11C01}").
+The namespace cookie compatibility workaround follows upstream issue #79:
+https://github.com/Bassman2/MediaDevices/issues/79
+Microsoft documents WPD event cookies as strings:
+https://learn.microsoft.com/en-us/windows-hardware/drivers/portable/supporting-event-cookie
+
+Built for .NET Framework using Roslyn 4.8.0, without upstream signing key.
+The bridge is rebuilt against this local assembly. No runtime reflection or
+binary rewriting is needed. build.ps1 rebuilds the library and bridge.
+
+Additional FileSync changes
+
+- MediaFileSystemInfo uses properties loaded by the Item constructor. Explicit
+  Refresh remains available. The bridge resolves stat with a single GetFileInfo
+  call and relies on the existing UploadFile collision check.
+- GetProperties and CreateSubdirectory now propagate device failures. StreamWrapper
+  propagates failed reads and rejects partial writes or missing byte counts.
+- RenameFileWithoutOverwrite checks the source and proposed name in the same
+  folder enumeration. MTP has no guaranteed atomic no-replace operation.
+  Item.Rename reads the actual property status with GetErrorValue. FileSync
+  reacquires objects by path after renaming. Delete preserves the HRESULT so
+  S_FALSE is reported as an error for this single-object request.
+- Item.UploadFile and MediaDevice.DownloadFile use WPD's recommended transfer
+  sizes. StreamWrapper reuses a thread-local buffer for reads and writes from
+  64 KiB to 1 MiB. Other sizes fall back to 81,920 bytes. Short reads, commit
+  and short-write handling still run on the transfer stream.
+- TransferDirectory enumerates fresh IDs for each collision check, requesting names
+  and types in groups of up to 256 for supported devices. Unexpected result IDs,
+  incomplete batches or unavailable bulk support trigger individual lookups.
+  An unreadable entry stops the transfer. A selected file is checked again for
+  its parent and filename.
+- TransferLookup retains one directory ID and validates each name and parent
+  back to DEVICE before reuse. The two replacement renames still check for
+  collisions separately. The second scan captures the renamed original's ID
+  for one cleanup only. The parent, exact name, file type and size must still
+  match before delete. Identity errors bypass automatic retry by name.
+  Disconnect discards both hints. Normal deletes still look up by path.
+
+- AndroidEdit supports direct replacement on Samsung USB MTP connections
+  advertising the Android direct I/O extensions. FileSync uses the vendor
+  command transport and checks both WPD and MTP status. Before editing, it
+  matches the native ObjectInfo name, size and ancestry to the selected WPD
+  file. It writes from offset zero, truncates only after all data is accepted
+  when shrinking, ends the edit and checks native metadata. The ordinary WPD
+  UpdateObjectWithPropertiesAndData method is never called. New files, verified
+  writes and requests with backups use the existing upload implementation.
+- AndroidEdit splits large edits into 64 MiB SendPartialObject transfers using
+  low and high offset words. It sends the 64-bit truncate length only after
+  all transfers finish. When ObjectInfo saturates, GetObjectPropValue reads
+  the eight-byte ObjectSize value. Multi-part edits check free space for growth.
+  The bridge emits byte counts for long transfers on request. FileSync uses
+  them to detect stalled transfers and still requires a final acknowledgement.
+
+Android MTP command definitions and implementation
+https://android.googlesource.com/platform/frameworks/av/+/master/media/mtp/mtp.h
+https://android.googlesource.com/platform/frameworks/av/+/master/media/mtp/MtpServer.cpp
+
+Microsoft API contracts
+https://learn.microsoft.com/en-us/windows/win32/wpd_sdk/wpd-command-mtp-ext-get-supported-vendor-opcodes
+https://learn.microsoft.com/en-us/windows/win32/api/portabledeviceapi/nf-portabledeviceapi-iportabledevicecontent-createobjectwithpropertiesanddata
+https://learn.microsoft.com/en-us/windows/win32/api/portabledeviceapi/nf-portabledeviceapi-iportabledeviceproperties-setvalues
+https://learn.microsoft.com/en-us/windows/win32/api/portabledeviceapi/nf-portabledeviceapi-iportabledevicecontent-delete
+https://learn.microsoft.com/en-us/windows/win32/api/objidl/nf-objidl-isequentialstream-write

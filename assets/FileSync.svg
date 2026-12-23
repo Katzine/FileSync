@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2=".7" y2=".6">
+      <stop offset="0" stop-color="#63e4ff"/>
+      <stop offset=".35" stop-color="#1999f3"/>
+      <stop offset="1" stop-color="#154dc2"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2=".2" y2="1">
+      <stop offset="0" stop-color="#f2fdff"/>
+      <stop offset="1" stop-color="#7ed5ff"/>
+    </linearGradient>
+    <linearGradient id="cover" x1=".15" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#24b7ff"/>
+      <stop offset=".48" stop-color="#0d78ed"/>
+      <stop offset="1" stop-color="#183ab9"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".2" y1="0" x2=".5" y2="1">
+      <stop offset="0" stop-color="#6cd9ff"/>
+      <stop offset="1" stop-color="#0a389c"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1=".6" x2=".8" y2="1">
+      <stop offset="0" stop-color="#a6ffea"/>
+      <stop offset="1" stop-color="#44f5d1"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#back)" d="M8 126 V52 C8 37 19 25 35 25 H87 Q100 25 110 35 L121 46 H214 Q238 46 238 72 V127 Z"/>
+  <path fill="url(#paper)" d="M21 116 V70 Q21 58 33 58 H219 V116 Z"/>
+  <path fill="url(#edge)" d="M8 99 Q8 80 27 80 H91 C110 80 117 59 137 59 H220 Q248 59 248 87 V202 Q248 231 219 231 H37 Q8 231 8 202 Z"/>
+  <path fill="url(#cover)" d="M8 102 Q8 83 27 83 H91 C110 83 117 62 137 62 H220 Q248 62 248 90 V198 Q248 227 219 227 H37 Q8 227 8 198 Z"/>
+  <path fill="none" stroke="#07398d" stroke-opacity=".32" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" d="M61 149 Q61 118 95 118 H176 M152 94 L176 118 L152 142 M195 153 Q195 184 161 184 H80 M104 160 L80 184 L104 208"/>
+  <path fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="M61 146 Q61 115 95 115 H176 M152 91 L176 115 L152 139"/>
+  <path fill="none" stroke="url(#mint)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="M195 150 Q195 181 161 181 H80 M104 157 L80 181 L104 205"/>
+</svg>
