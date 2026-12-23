@@ -4,7 +4,24 @@ FileSync compares two folders on Windows and lets you review each change before
 synchronizing. Either side can be a local folder, a network folder, or a phone
 connected for USB file transfer.
 
-[Build FileSync](#build-and-test) from source, then open **FileSync.exe**.
+## Download for Windows
+
+[Download FileSync 1.0.0 for Windows x64](https://github.com/Katzine/FileSync/releases/download/v1.0.0/FileSync-1.0.0-windows-x64.zip)
+or [build from source](#build-and-test).
+
+Extract the entire ZIP into a new folder and open **FileSync.exe**. Keep
+the **runtime**, **src**, **assets** and **vendor** folders together. The ZIP
+includes Python 3.13 and Tk. Windows needs .NET Framework 4.8.
+
+The Windows binaries are unsigned. To verify the download, compare the
+result of this PowerShell command with the [published SHA-256](https://github.com/Katzine/FileSync/releases/download/v1.0.0/FileSync-1.0.0-windows-x64.zip.sha256).
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\FileSync-1.0.0-windows-x64.zip
+```
+
+The title bar shows the version from **VERSION**. The build also writes it
+to the launcher's Windows file properties.
 
 ## Compare and review
 
@@ -178,19 +195,30 @@ Closing during a transfer requests cancellation and exits after the worker stops
 ## Implementation
 
 Settings and window placement are saved in %LOCALAPPDATA%\FileSync.
-The launcher looks for a per-user Python 3.13 installation with Tk in
+FileSync renders at the display's native resolution and adjusts text and
+controls when the main window moves between displays with different scaling.
+The launcher uses the bundled interpreter when the **runtime** folder is present.
+For source builds, it looks for a per-user Python 3.13 installation with Tk in
 %LOCALAPPDATA%\Programs\Python\Python313. You can also run **python .\src\app.py**
 with a compatible Python installation after building the helpers.
 
 ## Build and test
+
+Start with the [1.0.0 source ZIP](https://github.com/Katzine/FileSync/archive/refs/tags/v1.0.0.zip)
+or clone this repository. Run the commands from the extracted project folder.
 
 1. Install Python 3.13 with Tk and make **python** available on PATH.
 2. Use the Windows .NET Framework 64-bit C# compiler. For MediaDevices, obtain
    [Microsoft.Net.Compilers.Toolset 4.8.0](https://www.nuget.org/packages/Microsoft.Net.Compilers.Toolset/4.8.0)
    and put the contents of the package's **tasks/net472** directory in
    **tools/roslyn**.
-3. Run **.\build.ps1** in PowerShell to build the launcher, Explorer helper,
+3. Run the build script in PowerShell to build the launcher, Explorer helper,
    phone library and device bridge and run the tests.
+
+```powershell
+.\build.ps1
+.\FileSync.exe
+```
 
 Run **python -m unittest discover -s tests -v** to rerun the tests after a build.
 The device tests use simulated responses.
@@ -209,3 +237,7 @@ The bundled [MediaDevices](https://github.com/Bassman2/MediaDevices) 1.10.0
 library retains its [MIT license](vendor/MediaDevicesLicense.txt).
 See the [patch notes](vendor-source/MediaDevices/PATCH-NOTES.txt) for local
 changes and the upstream version. FileSync is independent of FreeFileSync.
+
+The Windows ZIP includes a private copy of the Python and Tcl/Tk runtime.
+The included components retain their own licenses. See **runtime/LICENSE.txt**
+and the notices in **runtime** for details.

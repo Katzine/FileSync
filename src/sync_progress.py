@@ -23,7 +23,8 @@ class SyncProgress:
         self.cancel.pack(side='right')
         self.details = tk.BooleanVar(value=True)
         ttk.Checkbutton(top, text='Status log', variable=self.details, command=self.toggle).pack(side='right', padx=8)
-        ttk.Label(top, textvariable=self.title, font=('Segoe UI Semibold', 10)).pack(side='left')
+        self.title_label = ttk.Label(top, textvariable=self.title)
+        self.title_label.pack(side='left')
         ttk.Label(top, textvariable=self.summary, foreground='#a8c1d4', width=1).pack(
             side='left', fill='x', expand=True, padx=(14, 0))
         style = 'Sync.Horizontal.TProgressbar'
@@ -42,11 +43,17 @@ class SyncProgress:
                            selectbackground='#245777', selectforeground='#ffffff',
                            inactiveselectbackground='#245777', insertbackground='white',
                            highlightthickness=0, borderwidth=0, padx=8, pady=4,
-                           state='disabled', font=('Consolas', 9), yscrollcommand=self.scrollbar.set)
+                           state='disabled', yscrollcommand=self.scrollbar.set)
         self.log.tag_configure('time', foreground='#91a8bb')
         self.log.pack(fill='x', expand=True)
         self.scrollbar.configure(command=self.log.yview)
+        self.set_scale(round(parent.winfo_fpixels('1i')))
         self.toggle()
+
+    def set_scale(self, dpi):
+        self.title_label.configure(font=('Segoe UI Semibold', -round(10*dpi/72)))
+        self.log.configure(font=('Consolas', -round(9*dpi/72)))
+        self.cancel.configure(padding=(round(10*dpi/96), round(3*dpi/96)))
 
     def toggle(self):
         if self.details.get(): self.log_frame.pack(fill='x', pady=(4, 0))

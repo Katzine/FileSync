@@ -3,12 +3,19 @@ from tkinter import ttk, filedialog
 from pathlib import Path
 from urllib.parse import unquote
 from devices import locations, children, is_mtp
+from window_state import pixels, visible_bounds
 
 class FolderPicker:
     def __init__(self, app, key):
         self.app,self.key=app,key
         self.win=tk.Toplevel(app.root);self.win.title('Choose '+key+' folder — drives and phones')
-        self.win.geometry('720x520');self.win.transient(app.root)
+        self.win.transient(app.root)
+        def px(value):return pixels(app.root,value)
+        x=app.root.winfo_rootx()+(app.root.winfo_width()-px(720))//2
+        y=app.root.winfo_rooty()+(app.root.winfo_height()-px(520))//2
+        x,y,w,h=visible_bounds(x,y,px(720),px(520))
+        self.win.geometry(f'{w}x{h}+{x}+{y}')
+        self.win.minsize(px(620),px(350))
         self.current='';self.items=[];self.results=queue.Queue();self.loading=False;self.generation=0
         self.cancel=threading.Event()
         self.win.protocol('WM_DELETE_WINDOW',self.close)
@@ -18,18 +25,18 @@ class FolderPicker:
         ttk.Button(bar,text='Up',command=self.up).pack(side='left',padx=5)
         ttk.Button(bar,text='Refresh',command=self.refresh).pack(side='left')
         ttk.Button(bar,text='Local / network folder…',command=self.local).pack(side='right')
-        ttk.Label(self.win,textvariable=self.label,wraplength=680).pack(fill='x',padx=15,pady=8)
+        ttk.Label(self.win,textvariable=self.label,wraplength=px(680)).pack(fill='x',padx=15,pady=8)
         area=ttk.Frame(self.win,padding=(12,0));area.pack(fill='both',expand=True)
         self.tree=ttk.Treeview(area,columns=('name','kind'),show='headings',selectmode='browse')
         self.tree.heading('name',text='Device or folder');self.tree.heading('kind',text='Type')
-        self.tree.column('name',width=470);self.tree.column('kind',width=130)
+        self.tree.column('name',width=px(470));self.tree.column('kind',width=px(130))
         scroll=ttk.Scrollbar(area,orient='vertical',command=self.tree.yview);scroll.pack(side='right',fill='y')
         self.tree.configure(yscrollcommand=scroll.set);self.tree.pack(fill='both',expand=True)
         self.tree.bind('<Double-1>',self.enter)
         self.tree.bind('<Return>',self.enter)
         foot=ttk.Frame(self.win,padding=12);foot.pack(fill='x')
         self.choose=ttk.Button(foot,text='Use this folder',command=self.select,state='disabled');self.choose.pack(side='right')
-        ttk.Label(foot,textvariable=self.message,wraplength=490).pack(side='left')
+        ttk.Label(foot,textvariable=self.message,wraplength=px(490)).pack(side='left')
         self.refresh();self.win.after(100,self.poll);self.win.after(3000,self.auto_refresh)
     def navigate(self,path):
         self.cancel.set();self.loading=False

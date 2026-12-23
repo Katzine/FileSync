@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from exclusions import make_rule, rule_key, rule_value
-from window_state import visible_bounds
+from window_state import pixels, visible_bounds
 
 
 def dialog(parent, title, width, height):
@@ -11,6 +11,7 @@ def dialog(parent, title, width, height):
     win.title(title)
     win.configure(bg='#101923')
     win.transient(parent)
+    width, height = pixels(parent, width), pixels(parent, height)
     x = parent.winfo_rootx() + (parent.winfo_width() - width) // 2
     y = parent.winfo_rooty() + (parent.winfo_height() - height) // 2
     x, y, w, h = visible_bounds(x, y, width, height)
@@ -28,7 +29,7 @@ class ExclusionEditor:
         self.app = app
         self.rules = list(rules)
         self.win = dialog(app.root, 'Manage exclusions', 760, 510)
-        self.win.minsize(560, 340)
+        self.win.minsize(pixels(self.win, 560), pixels(self.win, 340))
         self.win.bind('<Escape>', lambda _: self.win.destroy())
         body = ttk.Frame(self.win, padding=16)
         body.pack(fill='both', expand=True)
@@ -52,7 +53,7 @@ class ExclusionEditor:
         self.remove_button.pack(side='left')
         ttk.Button(buttons, text='Save changes', style='Accent.TButton', command=self.save).pack(side='right')
         ttk.Button(buttons, text='Cancel', width=8, command=self.win.destroy).pack(side='right', padx=6)
-        self.note = ttk.Label(body, style='Sub.TLabel', wraplength=510)
+        self.note = ttk.Label(body, style='Sub.TLabel', wraplength=pixels(self.win, 510))
         self.note.pack(side='bottom', anchor='w', pady=10)
 
         area = ttk.Frame(body)
@@ -60,7 +61,7 @@ class ExclusionEditor:
         self.tree = ttk.Treeview(area, columns=('value', 'kind'), show='headings', selectmode='extended')
         self.tree.heading('value', text='Relative path or pattern', anchor='w')
         self.tree.heading('kind', text='Type')
-        self.tree.column('kind', width=128, stretch=False, anchor='center')
+        self.tree.column('kind', width=pixels(self.win, 128), stretch=False, anchor='center')
         vertical = ttk.Scrollbar(area, orient='vertical', command=self.tree.yview)
         horizontal = ttk.Scrollbar(area, orient='horizontal', command=self.tree.xview)
         self.tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
@@ -82,12 +83,13 @@ class ExclusionEditor:
         self.tree.delete(*self.tree.get_children())
         query = self.search.get().casefold()
         shown = 0
-        width = 260
+        width = pixels(self.win, 260)
+        text_font = ttk.Style(self.win).lookup('Treeview', 'font')
         for i, rule in enumerate(self.rules):
             value = rule_value(rule)
             if query in value.casefold():
                 self.tree.insert('', 'end', iid=str(i), values=(value, kind(rule)))
-                width = max(width, self.win.tk.call('font', 'measure', ('Segoe UI', 10), value) + 24)
+                width = max(width, self.win.tk.call('font', 'measure', text_font, value) + 24)
                 shown += 1
         self.tree.column('value', width=width)
         self.count.configure(text=f'{shown:,} of {len(self.rules):,}')
@@ -128,7 +130,7 @@ class RuleDialog:
         rule = editor.rules[index] if index is not None else ''
         title = 'Add exclusion' if index is None else 'Edit exclusion'
         self.win = dialog(editor.win, title, 610, 222)
-        self.win.minsize(530, 222)
+        self.win.minsize(pixels(self.win, 530), pixels(self.win, 222))
         self.win.protocol('WM_DELETE_WINDOW', self.close)
         self.win.bind('<Escape>', lambda _: self.close())
         self.win.bind('<Return>', lambda _: self.accept())
@@ -144,7 +146,7 @@ class RuleDialog:
         entry.pack(side='left', expand=True, fill='x')
         entry.focus_set()
         entry.selection_range(0, 'end')
-        self.help = ttk.Label(body, style='Sub.TLabel', wraplength=488)
+        self.help = ttk.Label(body, style='Sub.TLabel', wraplength=pixels(self.win, 488))
         self.help.pack(anchor='w', pady=10)
         self.kind.trace_add('write', self.hint)
         self.hint()

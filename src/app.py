@@ -1,12 +1,14 @@
 import json, os, queue, threading, time, tkinter as tk
 from dataclasses import dataclass, replace
 from urllib.parse import unquote, urlsplit
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, font
 from pathlib import Path
 from engine import compare, execute, validate_backup_location
 from exclusions import make_rule, remaining_rows, rule_key, split_rules
+from window_state import WindowState, enable_dpi_awareness, pixels
 
 HOME = Path(__file__).resolve().parent.parent
+VERSION = (HOME / 'VERSION').read_text(encoding='ascii').strip()
 DATA = Path(os.environ.get('LOCALAPPDATA', HOME)) / 'FileSync'
 DATA.mkdir(parents=True, exist_ok=True)
 
@@ -67,12 +69,10 @@ class Review:
 class App:
     def __init__(self, root, monitor=True):
         self.root = root
-        root.title('FileSync — Compare · Review · Synchronize')
+        root.title(f'FileSync v{VERSION} — Compare · Review · Synchronize')
         icon = HOME / 'assets' / 'FileSync.ico'
         if os.name == 'nt' and icon.is_file():
             root.iconbitmap(default=str(icon))
-        root.geometry('1180x760')
-        root.minsize(900, 600)
         root.configure(bg='#101923')
         self.completed_rows=set()
         self.retained_rows=set()
@@ -100,6 +100,8 @@ class App:
         self.device_timer = None
         self.restore_settings()
         self.make_style()
+        self.window_state=WindowState(root,DATA/'window-state.json',self.set_scale)
+        self.set_scale(self.window_state.dpi)
         self.build()
         for key in ('left','right','method','exclude'):
             self.vars[key].trace_add('write', self.invalidate)
@@ -108,8 +110,6 @@ class App:
         self.size_unit.trace_add('write', lambda *args: self.render())
         self.update_backup_fields()
         self.update_columns()
-        from window_state import WindowState
-        self.window_state=WindowState(root,DATA/'window-state.json')
         root.protocol('WM_DELETE_WINDOW', self.close)
         root.after(80, self.poll)
         if monitor:self.device_timer=root.after(100, self.refresh_devices)
@@ -119,29 +119,28 @@ class App:
         for scrollbar in ('Vertical.TScrollbar','Horizontal.TScrollbar'):
             s.configure(scrollbar,background='#36566e',troughcolor='#101923',
                         bordercolor='#101923',lightcolor='#36566e',darkcolor='#36566e',
-                        arrowcolor='#dfe8f0',gripcount=0,arrowsize=16)
+                        arrowcolor='#dfe8f0',gripcount=0)
             s.map(scrollbar,
                   background=[('disabled','#223342'),('pressed','#5383a3'),('active','#456d89')],
                   lightcolor=[('disabled','#223342'),('pressed','#5383a3'),('active','#456d89')],
                   darkcolor=[('disabled','#223342'),('pressed','#5383a3'),('active','#456d89')],
                   arrowcolor=[('disabled','#6d7d8b'),('!disabled','#dfe8f0')])
-        s.configure('.', font=('Segoe UI', 10), background='#182532', foreground='#e0e9f2')
+        s.configure('.', background='#182532', foreground='#e0e9f2')
         s.configure('TFrame', background='#101923')
         s.configure('Card.TFrame', background='#182532')
         s.configure('TLabel', background='#101923', foreground='#e0e9f2')
-        s.configure('Title.TLabel', font=('Segoe UI Semibold', 16), foreground='#ffffff')
+        s.configure('Title.TLabel', foreground='#ffffff')
         s.configure('Sub.TLabel', foreground='#a6bdcf')
-        s.configure('TButton', padding=(12,6), background='#263c50', borderwidth=0)
+        s.configure('TButton', background='#263c50', borderwidth=0)
         s.map('TButton', background=[('active','#36566e')], foreground=[('disabled','#6d7d8b')])
-        s.configure('Swap.TButton',font=('Segoe UI Symbol',24),padding=(12,0))
         s.configure('Accent.TButton', background='#237cbe', foreground='white')
         s.map('Accent.TButton', background=[('active','#339bdf')])
-        s.configure('TEntry', fieldbackground='#223342', foreground='#edf4fa', padding=5)
+        s.configure('TEntry', fieldbackground='#223342', foreground='#edf4fa')
         s.map('TEntry',fieldbackground=[('disabled','#192634')],foreground=[('disabled','#8ca2b5')])
-        s.configure('TCombobox', fieldbackground='#223342', foreground='#edf4fa', padding=5)
+        s.configure('TCombobox', fieldbackground='#223342', foreground='#edf4fa')
         s.map('TCombobox', fieldbackground=[('readonly','#223342')], foreground=[('readonly','#edf4fa')])
-        s.configure('Treeview', background='#14212d', fieldbackground='#14212d', foreground='#dfe8f0', rowheight=29, borderwidth=0)
-        s.configure('Treeview.Heading', background='#243747', foreground='#c1d5e5', padding=6)
+        s.configure('Treeview', background='#14212d', fieldbackground='#14212d', foreground='#dfe8f0', borderwidth=0)
+        s.configure('Treeview.Heading', background='#243747', foreground='#c1d5e5')
         s.map('Treeview.Heading',background=[('active','#304e65')])
         s.configure('Horizontal.TProgressbar',background='#53b9ec',troughcolor='#223342',
                     bordercolor='#223342',lightcolor='#53b9ec',darkcolor='#53b9ec')
@@ -149,7 +148,7 @@ class App:
         s.configure('TCheckbutton',background='#101923',foreground='#f1f5f9',
                     indicatorbackground='#223342',indicatorforeground='#ffffff',
                     upperbordercolor='#8ba4b8',lowerbordercolor='#8ba4b8',
-                    focuscolor='#73c7ff',focusthickness=1,padding=(4,3),embossed=False)
+                    focuscolor='#73c7ff',focusthickness=1,embossed=False)
         s.map('TCheckbutton',
               background=[('disabled','#101923'),('pressed','#29445a'),('active','#223342'),('focus','#1b2d3d'),('!disabled','#101923')],
               foreground=[('disabled','#a5b4c4'),('!disabled','#ffffff')],
@@ -160,6 +159,31 @@ class App:
               upperbordercolor=[('disabled','#617587'),('focus','#73c7ff'),('active','#73c7ff'),('!disabled','#8ba4b8')],
               lowerbordercolor=[('disabled','#617587'),('focus','#73c7ff'),('active','#73c7ff'),('!disabled','#8ba4b8')],
               focuscolor=[('disabled','#617587'),('!disabled','#73c7ff')])
+    def set_scale(self,dpi):
+        # Tk 8.6 caches fonts across monitor changes. Reconfigure named fonts
+        # and use pixel sizes on the themed widgets to force a native redraw.
+        root=self.root
+        root.tk.call('tk','scaling',dpi/72)
+        def px(n):return round(n*dpi/96)
+        def points(n):return -round(n*dpi/72)
+        root.minsize(px(900),px(600))
+        for name in ('TkDefaultFont','TkTextFont','TkHeadingFont','TkMenuFont'):
+            font.nametofont(name,root=root).configure(size=points(9))
+        s=ttk.Style(root)
+        s.configure('.',font=('Segoe UI',points(10)))
+        s.configure('Title.TLabel',font=('Segoe UI Semibold',points(16)))
+        s.configure('TButton',padding=(px(12),px(6)))
+        s.configure('Swap.TButton',font=('Segoe UI Symbol',points(24)),padding=(px(12),0))
+        s.configure('TEntry',padding=px(5))
+        s.configure('TCombobox',padding=px(5),arrowsize=px(14))
+        s.configure('TCheckbutton',padding=(px(4),px(3)),indicatorsize=px(13))
+        for scrollbar in ('Vertical.TScrollbar','Horizontal.TScrollbar'):
+            s.configure(scrollbar,arrowsize=px(16))
+        s.configure('Treeview',rowheight=px(29))
+        s.configure('Treeview.Heading',padding=px(6))
+        if hasattr(self,'tree'):
+            self.update_columns()
+            self.sync_report.set_scale(dpi)
     def button(self, parent, text, cmd, accent=False):
         w=ttk.Button(parent,text=text,command=cmd,style='Accent.TButton' if accent else 'TButton')
         self.inputs.append((w,'normal'))
@@ -235,9 +259,10 @@ class App:
         self.results_area=area
         cols=('path','left','status','action','right')
         self.tree=ttk.Treeview(area,columns=cols,show='headings',selectmode='extended')
-        for col,title,width in [('path','Relative path',410),('left','Left size',110),('status','Comparison',130),('action','Planned action',140),('right','Right size',110)]:
+        for col,title in [('path','Relative path'),('status','Comparison'),('action','Planned action')]:
             self.tree.heading(col,text=title)
-            self.tree.column(col,width=width,minwidth=160 if col=='path' else width,stretch=col=='path',anchor='w' if col=='path' else 'center')
+        for col in cols:
+            self.tree.column(col,stretch=col=='path',anchor='w' if col=='path' else 'center')
         scroll=ttk.Scrollbar(area,orient='vertical',command=self.tree.yview)
         xscroll=ttk.Scrollbar(area,orient='horizontal',command=self.tree.xview)
         def horizontal(first,last):
@@ -264,10 +289,13 @@ class App:
     def update_columns(self):
         self.show_times=self.vars['method'].get()=='Time'
         self.unit_control.configure(state='disabled' if self.show_times else 'readonly')
+        self.tree.column('path',minwidth=pixels(self.root,160))
+        for col,width in [('status',130),('action',140)]:
+            self.tree.column(col,width=pixels(self.root,width),minwidth=pixels(self.root,width))
         for side in ('left','right'):
             title=side.title()+(' modified' if self.show_times else ' size')
             self.tree.heading(side,text=title)
-            self.tree.column(side,width=155 if self.show_times else 119)
+            self.tree.column(side,width=pixels(self.root,155 if self.show_times else 119),minwidth=pixels(self.root,110))
     def invalidate(self,*_):
         if not self.busy:
             self.update_columns()
@@ -623,7 +651,7 @@ class App:
         ident=self.tree.identify_row(event.y)
         if not ident:return
         if ident not in self.tree.selection():self.tree.selection_set(ident)
-        menu=tk.Menu(self.root,tearoff=False)
+        menu=tk.Menu(self.root,tearoff=False,font='TkMenuFont')
         menu.add_command(label='Open file location (each available side)',command=lambda:self.open_location(int(ident)))
         menu.add_command(label='Add to exclude list',command=self.exclude_selected)
         menu.add_separator()
@@ -668,6 +696,7 @@ class App:
 if __name__=='__main__':
     if os.name == 'nt':
         import ctypes
+        enable_dpi_awareness()
         # Group the running window under FileSync instead of the Python host.
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('Katzy.FileSync.Desktop')
     root=tk.Tk()

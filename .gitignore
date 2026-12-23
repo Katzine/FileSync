@@ -5,6 +5,8 @@ __pycache__/
 
 # Local build outputs and toolchain
 /FileSync.exe
+/runtime/
+/dist/
 /vendor/*.exe
 /vendor/*.dll
 /vendor/*.pdb
